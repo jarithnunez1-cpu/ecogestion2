@@ -200,7 +200,12 @@ function VerdeCicloApp() {
   );
 
   useEffect(() => {
+    const fallbackTimer = window.setTimeout(() => {
+      setAuthReady(true);
+    }, 1500);
+
     const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
+      window.clearTimeout(fallbackTimer);
       if (!fbUser) {
         setSession((prev) => (prev?.mode === 'demo' ? prev : null));
         setUnauthorizedEmail(null);
@@ -230,7 +235,10 @@ function VerdeCicloApp() {
         setAuthReady(true);
       }
     });
-    return unsubscribe;
+    return () => {
+      window.clearTimeout(fallbackTimer);
+      unsubscribe();
+    };
   }, [refreshData]);
 
   const handleGoogleLogin = async () => {

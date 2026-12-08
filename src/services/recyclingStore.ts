@@ -358,22 +358,35 @@ function getInitialDemoData(): WorkspaceData {
   };
 }
 
+let memoryDemoStore: WorkspaceData | null = null;
+
 function readDemoStore(): WorkspaceData {
   try {
     const raw = localStorage.getItem(DEMO_STORAGE_KEY);
     if (!raw) {
-      const seed = getInitialDemoData();
+      const seed = memoryDemoStore ?? getInitialDemoData();
+      memoryDemoStore = seed;
       localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(seed));
       return seed;
     }
-    return JSON.parse(raw) as WorkspaceData;
+    const parsed = JSON.parse(raw) as WorkspaceData;
+    memoryDemoStore = parsed;
+    return parsed;
   } catch {
-    return getInitialDemoData();
+    if (!memoryDemoStore) {
+      memoryDemoStore = getInitialDemoData();
+    }
+    return memoryDemoStore;
   }
 }
 
 function writeDemoStore(data: WorkspaceData): void {
-  localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(data));
+  memoryDemoStore = data;
+  try {
+    localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(data));
+  } catch {
+    // Ignorar si el almacenamiento local está bloqueado en el navegador
+  }
 }
 
 export function resetDemoStore(): WorkspaceData {
