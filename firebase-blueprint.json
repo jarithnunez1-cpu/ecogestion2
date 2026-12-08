@@ -1,0 +1,303 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Administrador autorizado del sistema VerdeCiclo.",
+      "type": "object",
+      "properties": {
+        "nombre": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Nombre del administrador."
+        },
+        "correo": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 150,
+          "pattern": "^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$",
+          "description": "Correo electrónico verificado."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de creación."
+        }
+      },
+      "required": ["nombre", "correo", "createdAt"]
+    },
+    "AllowedCollector": {
+      "title": "AllowedCollector",
+      "description": "Índice de autorización por correo para recolectores registrados.",
+      "type": "object",
+      "properties": {
+        "recolectorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID del documento en recolectores."
+        },
+        "nombre": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Nombre del recolector."
+        },
+        "adminUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID del administrador que autorizó el alta."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de creación."
+        }
+      },
+      "required": ["recolectorId", "nombre", "adminUid", "createdAt"]
+    },
+    "Recolector": {
+      "title": "Recolector",
+      "description": "Recolector o reciclador registrado por el administrador.",
+      "type": "object",
+      "properties": {
+        "nombre": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Nombre completo del recolector."
+        },
+        "correo": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 150,
+          "pattern": "^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$",
+          "description": "Correo electrónico de acceso del recolector."
+        },
+        "telefono": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Teléfono de contacto."
+        },
+        "zona": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Zona o ruta asignada."
+        },
+        "empresaAsignadaId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Identificador opcional de empresa afiliada principal."
+        },
+        "estado": {
+          "type": "string",
+          "enum": ["Activo", "Inactivo"],
+          "description": "Estado operativo del recolector."
+        },
+        "adminUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID del administrador creador."
+        },
+        "adminNombre": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Nombre del administrador creador."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de creación."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de actualización."
+        }
+      },
+      "required": ["nombre", "correo", "estado", "adminUid", "adminNombre", "createdAt", "updatedAt"]
+    },
+    "EmpresaAfiliada": {
+      "title": "EmpresaAfiliada",
+      "description": "Empresa afiliada que recibe o entrega material reciclable.",
+      "type": "object",
+      "properties": {
+        "nombre": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Nombre comercial o razón social."
+        },
+        "direccion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Dirección física."
+        },
+        "contacto": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Teléfono o persona de contacto."
+        },
+        "rubro": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Rubro o categoría de la empresa."
+        },
+        "estado": {
+          "type": "string",
+          "enum": ["Activa", "Inactiva"],
+          "description": "Estado de afiliación."
+        },
+        "adminUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID del administrador creador."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de creación."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de actualización."
+        }
+      },
+      "required": ["nombre", "direccion", "contacto", "estado", "adminUid", "createdAt", "updatedAt"]
+    },
+    "TipoMaterial": {
+      "title": "TipoMaterial",
+      "description": "Tipo de material reciclable y su porcentaje meta.",
+      "type": "object",
+      "properties": {
+        "nombreMaterial": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Nombre del material reciclable."
+        },
+        "porcentajeMeta": {
+          "type": "number",
+          "description": "Porcentaje meta entre 0 y 100."
+        },
+        "adminUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID del administrador creador."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de creación."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de actualización."
+        }
+      },
+      "required": ["nombreMaterial", "porcentajeMeta", "adminUid", "createdAt", "updatedAt"]
+    },
+    "Recoleccion": {
+      "title": "Recoleccion",
+      "description": "Registro de recolección de material reciclable.",
+      "type": "object",
+      "properties": {
+        "fecha": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+          "description": "Fecha en formato YYYY-MM-DD."
+        },
+        "cantidadKg": {
+          "type": "number",
+          "description": "Cantidad recolectada en kilogramos (> 0)."
+        },
+        "recolectorId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID del recolector."
+        },
+        "recolectorCorreo": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 150,
+          "pattern": "^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$",
+          "description": "Correo del recolector para trazabilidad."
+        },
+        "empresaId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID de la empresa afiliada."
+        },
+        "materialId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID del tipo de material."
+        },
+        "createdByUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID de quien registró la recolección."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Marca temporal de creación."
+        }
+      },
+      "required": ["fecha", "cantidadKg", "recolectorId", "recolectorCorreo", "empresaId", "materialId", "createdByUid", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Cuentas de administrador del sistema."
+    },
+    "/allowed_collectors/{email}": {
+      "schema": { "$ref": "#/entities/AllowedCollector" },
+      "description": "Lista blanca de correos de recolectores autorizados."
+    },
+    "/recolectores/{recolectorId}": {
+      "schema": { "$ref": "#/entities/Recolector" },
+      "description": "Catálogo de recolectores gestionados por el administrador."
+    },
+    "/empresas_afiliadas/{empresaId}": {
+      "schema": { "$ref": "#/entities/EmpresaAfiliada" },
+      "description": "Catálogo de empresas afiliadas gestionadas por el administrador."
+    },
+    "/tipos_material/{materialId}": {
+      "schema": { "$ref": "#/entities/TipoMaterial" },
+      "description": "Catálogo de tipos de material y porcentajes meta."
+    },
+    "/recolecciones/{recoleccionId}": {
+      "schema": { "$ref": "#/entities/Recoleccion" },
+      "description": "Registros de recolección asociados a un recolector, empresa y material."
+    }
+  }
+}

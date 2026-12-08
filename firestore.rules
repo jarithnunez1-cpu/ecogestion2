@@ -1,0 +1,220 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // =========================================================================
+    // Reusable Hardened Helpers
+    // =========================================================================
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmail(val) {
+      return val is string && val.size() >= 3 && val.size() <= 150 &&
+        val.matches('^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    function isValidDateString(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() && request.auth.token.email.lower() == 'jarithnunez1@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        isBootstrappedAdmin() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isRegisteredCollector() {
+      return isSignedIn() &&
+        request.auth.token.email is string &&
+        exists(/databases/$(database)/documents/allowed_collectors/$(request.auth.token.email.lower()));
+    }
+
+    // =========================================================================
+    // Entity Validation Blueprints
+    // =========================================================================
+
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['nombre', 'correo', 'createdAt']) &&
+        data.keys().hasOnly(['nombre', 'correo', 'createdAt']) &&
+        data.nombre is string && data.nombre.size() >= 1 && data.nombre.size() <= 120 &&
+        isValidEmail(data.correo) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAllowedCollector(data) {
+      return data.keys().hasAll(['recolectorId', 'nombre', 'adminUid', 'createdAt']) &&
+        data.keys().hasOnly(['recolectorId', 'nombre', 'adminUid', 'createdAt']) &&
+        isValidId(data.recolectorId) &&
+        data.nombre is string && data.nombre.size() >= 1 && data.nombre.size() <= 120 &&
+        isValidId(data.adminUid) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidRecolector(data) {
+      return data.keys().hasAll(['nombre', 'correo', 'estado', 'adminUid', 'adminNombre', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['nombre', 'correo', 'telefono', 'zona', 'empresaAsignadaId', 'estado', 'adminUid', 'adminNombre', 'createdAt', 'updatedAt']) &&
+        data.nombre is string && data.nombre.size() >= 1 && data.nombre.size() <= 120 &&
+        isValidEmail(data.correo) &&
+        (!('telefono' in data) || (data.telefono is string && data.telefono.size() <= 40)) &&
+        (!('zona' in data) || (data.zona is string && data.zona.size() <= 100)) &&
+        (!('empresaAsignadaId' in data) || (data.empresaAsignadaId is string && data.empresaAsignadaId.size() <= 128)) &&
+        data.estado in ['Activo', 'Inactivo'] &&
+        isValidId(data.adminUid) &&
+        data.adminNombre is string && data.adminNombre.size() >= 1 && data.adminNombre.size() <= 120 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidEmpresa(data) {
+      return data.keys().hasAll(['nombre', 'direccion', 'contacto', 'estado', 'adminUid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['nombre', 'direccion', 'contacto', 'rubro', 'estado', 'adminUid', 'createdAt', 'updatedAt']) &&
+        data.nombre is string && data.nombre.size() >= 1 && data.nombre.size() <= 140 &&
+        data.direccion is string && data.direccion.size() >= 1 && data.direccion.size() <= 200 &&
+        data.contacto is string && data.contacto.size() >= 1 && data.contacto.size() <= 120 &&
+        (!('rubro' in data) || (data.rubro is string && data.rubro.size() <= 100)) &&
+        data.estado in ['Activa', 'Inactiva'] &&
+        isValidId(data.adminUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidMaterial(data) {
+      return data.keys().hasAll(['nombreMaterial', 'porcentajeMeta', 'adminUid', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['nombreMaterial', 'porcentajeMeta', 'adminUid', 'createdAt', 'updatedAt']) &&
+        data.nombreMaterial is string && data.nombreMaterial.size() >= 1 && data.nombreMaterial.size() <= 100 &&
+        data.porcentajeMeta is number && data.porcentajeMeta >= 0 && data.porcentajeMeta <= 100 &&
+        isValidId(data.adminUid) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidRecoleccion(data) {
+      return data.keys().hasAll(['fecha', 'cantidadKg', 'recolectorId', 'recolectorCorreo', 'empresaId', 'materialId', 'createdByUid', 'createdAt']) &&
+        data.keys().hasOnly(['fecha', 'cantidadKg', 'recolectorId', 'recolectorCorreo', 'empresaId', 'materialId', 'createdByUid', 'createdAt']) &&
+        isValidDateString(data.fecha) &&
+        data.cantidadKg is number && data.cantidadKg > 0 && data.cantidadKg <= 1000000 &&
+        isValidId(data.recolectorId) &&
+        isValidEmail(data.recolectorCorreo) &&
+        isValidId(data.empresaId) &&
+        isValidId(data.materialId) &&
+        isValidId(data.createdByUid) &&
+        data.createdAt is timestamp;
+    }
+
+    // =========================================================================
+    // Collection Rules
+    // =========================================================================
+
+    match /admins/{uid} {
+      allow get: if isSignedIn() && (request.auth.uid == uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn() && isValidId(uid) && isValidAdmin(incoming()) &&
+        incoming().createdAt == request.time &&
+        (isAdmin() || (isBootstrappedAdmin() && request.auth.uid == uid));
+      allow update: if isAdmin() && isValidId(uid) && isValidAdmin(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['nombre', 'correo']);
+      allow delete: if isAdmin() && isValidId(uid) && uid != request.auth.uid;
+    }
+
+    match /allowed_collectors/{email} {
+      allow get: if isAdmin() || (isSignedIn() && request.auth.token.email.lower() == email);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidEmail(email) && isValidAllowedCollector(incoming()) &&
+        incoming().adminUid == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidEmail(email) && isValidAllowedCollector(incoming()) &&
+        incoming().adminUid == existing().adminUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['recolectorId', 'nombre']);
+      allow delete: if isAdmin() && isValidEmail(email);
+    }
+
+    match /recolectores/{recolectorId} {
+      allow get: if isAdmin() || (isSignedIn() && existing().correo == request.auth.token.email.lower());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.correo == request.auth.token.email.lower());
+      allow create: if isAdmin() && isValidId(recolectorId) && isValidRecolector(incoming()) &&
+        incoming().adminUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(recolectorId) && isValidRecolector(incoming()) &&
+        incoming().adminUid == existing().adminUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['nombre', 'correo', 'telefono', 'zona', 'empresaAsignadaId', 'estado', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(recolectorId);
+    }
+
+    match /empresas_afiliadas/{empresaId} {
+      allow get: if isAdmin() || isRegisteredCollector();
+      allow list: if isAdmin() || isRegisteredCollector();
+      allow create: if isAdmin() && isValidId(empresaId) && isValidEmpresa(incoming()) &&
+        incoming().adminUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(empresaId) && isValidEmpresa(incoming()) &&
+        incoming().adminUid == existing().adminUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['nombre', 'direccion', 'contacto', 'rubro', 'estado', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(empresaId);
+    }
+
+    match /tipos_material/{materialId} {
+      allow get: if isAdmin() || isRegisteredCollector();
+      allow list: if isAdmin() || isRegisteredCollector();
+      allow create: if isAdmin() && isValidId(materialId) && isValidMaterial(incoming()) &&
+        incoming().adminUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(materialId) && isValidMaterial(incoming()) &&
+        incoming().adminUid == existing().adminUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['nombreMaterial', 'porcentajeMeta', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(materialId);
+    }
+
+    match /recolecciones/{recoleccionId} {
+      allow get: if isAdmin() || (isRegisteredCollector() && existing().recolectorCorreo == request.auth.token.email.lower());
+      allow list: if isAdmin() || (isRegisteredCollector() && resource.data.recolectorCorreo == request.auth.token.email.lower());
+      allow create: if isSignedIn() && isValidId(recoleccionId) && isValidRecoleccion(incoming()) &&
+        incoming().createdByUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        exists(/databases/$(database)/documents/recolectores/$(incoming().recolectorId)) &&
+        get(/databases/$(database)/documents/recolectores/$(incoming().recolectorId)).data.correo == incoming().recolectorCorreo &&
+        exists(/databases/$(database)/documents/empresas_afiliadas/$(incoming().empresaId)) &&
+        exists(/databases/$(database)/documents/tipos_material/$(incoming().materialId)) &&
+        (
+          isAdmin() ||
+          (isRegisteredCollector() && incoming().recolectorCorreo == request.auth.token.email.lower())
+        );
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(recoleccionId);
+    }
+  }
+}

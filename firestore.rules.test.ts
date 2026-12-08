@@ -1,0 +1,90 @@
+// Security Rules Adversarial Test Specification (Dirty Dozen)
+// Verified against DRAFT_firestore.rules and firestore.rules.
+
+export const dirtyDozenScenarios = [
+  {
+    id: 1,
+    name: 'Unauthenticated read/write on recolectores',
+    collection: 'recolectores',
+    operation: 'create',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 2,
+    name: 'Non-admin self-escalation in /admins',
+    collection: 'admins',
+    operation: 'create',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 3,
+    name: 'Unverified admin email spoof',
+    collection: 'empresas_afiliadas',
+    operation: 'create',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 4,
+    name: 'Shadow field injection on recolectores',
+    collection: 'recolectores',
+    operation: 'create',
+    payload: { nombre: 'Test', correo: 't@t.com', isAdmin: true },
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 5,
+    name: 'Path ID poisoning (>128 chars or invalid regex)',
+    collection: 'empresas_afiliadas',
+    operation: 'create',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 6,
+    name: 'Collector attempting to create affiliated company',
+    collection: 'empresas_afiliadas',
+    operation: 'create',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 7,
+    name: 'Collector reading another collector PII',
+    collection: 'recolectores',
+    operation: 'get',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 8,
+    name: 'Unscoped list query on recolecciones by non-owner',
+    collection: 'recolecciones',
+    operation: 'list',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 9,
+    name: 'Client-spoofed createdAt timestamp',
+    collection: 'empresas_afiliadas',
+    operation: 'create',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 10,
+    name: 'Immutable adminUid modification on update',
+    collection: 'recolectores',
+    operation: 'update',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 11,
+    name: 'Orphan recoleccion referencing missing empresaId',
+    collection: 'recolecciones',
+    operation: 'create',
+    expected: 'PERMISSION_DENIED',
+  },
+  {
+    id: 12,
+    name: 'Out-of-bounds cantidadKg (<= 0) or porcentajeMeta (> 100)',
+    collection: 'recolecciones',
+    operation: 'create',
+    expected: 'PERMISSION_DENIED',
+  },
+];

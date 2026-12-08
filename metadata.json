@@ -1,0 +1,6 @@
+{
+  "name": "VerdeCiclo · Gestión de Reciclaje",
+  "description": "Sistema digital para administrar recolectores, empresas afiliadas, materiales, recolecciones e informes mensuales.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
